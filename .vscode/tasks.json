@@ -7,7 +7,7 @@
             "command": "/usr/bin/clang++",
             "args": [
                 "-fdiagnostics-color=always",
-                "-std=c++11",
+                "-std=c++17",
                 "-stdlib=libc++",
                 "-g",
                 "${file}",
@@ -24,7 +24,7 @@
                 "kind": "build",
                 "isDefault": true
             },
-            "detail": "compiler: /usr/bin/clang++"
+            "detail": "编译到仓库根目录；Apple clang 带 -g 链接时自动在旁边生成 .dSYM"
         }
     ]
 }
