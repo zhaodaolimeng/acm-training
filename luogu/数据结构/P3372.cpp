@@ -125,7 +125,7 @@ int main() {
         int op;
         std::cin >> op;
         if (op == 1) {
-            int l,r,x;
+            long long l,r,x;
             std::cin >> l >> r >> x;
             seg.modify(l, r, Transform(x));
         } else if (op == 2) {
