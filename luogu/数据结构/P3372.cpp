@@ -28,6 +28,7 @@ struct Transform {
     Transform& operator+=(const Transform& o) { return *this = *this + o; }
 
     Info operator()(const Info& x) const {
+        // 区间长度，以及每个元素的增量是多少
         return Info(x.len, x.sum + v * x.len);
     }
 };
@@ -62,8 +63,8 @@ class SegmentTree {
 
     // Lazy update.
     void lazy_update(int cr, const Transform& f) {
-        val[cr] = f(val[cr]);
-        lazy[cr] += f;
+        val[cr] = f(val[cr]);  // 当前节点的值
+        lazy[cr] += f;         // 以下节点的lazy标记仍然可以在这层缓存
     }
 
     // Push down lazy tag.

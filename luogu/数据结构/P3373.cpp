@@ -6,13 +6,15 @@ using namespace std;
 
 // 同时有乘法和加法操作
 
+int m;
+
 // Interval length and sum of elements.
 struct Info {
     long long len, sum;
 
     Info(long long _len = 0, long long _sum = 0) : len(_len), sum(_sum) {}
 
-    Info operator+(const Info& o) const { return Info(len + o.len, sum + o.sum); }
+    Info operator+(const Info& o) const { return Info(len + o.len, (sum + o.sum)%m); }
 
     Info& operator+=(const Info& o) { return *this = *this + o; }
 };
@@ -20,17 +22,27 @@ struct Info {
 // Range add.
 struct Transform {
     long long v;
+    int type;
 
-    Transform(long long _v = 0) : v(_v) {}
+    Transform(long long _v = 0, int _type = 2) : v(_v), type(_type) {}
 
     explicit operator bool() const { return v != 0; }
 
     Transform operator+(const Transform& o) const { return Transform(v + o.v); }
 
+    Transform operator*(const Transform& o) const { return Transform(v * o.v); }
+
     Transform& operator+=(const Transform& o) { return *this = *this + o; }
 
+    Transform& operator*=(const Transform& o) { return *this = *this * o; }
+
     Info operator()(const Info& x) const {
-        return Info(x.len, x.sum + v * x.len);
+        if(type == 1){
+            // 如果此前是乘法，需要用这段的值直接和lazy值相乘
+            return Info(x.len, (x.sum + v * x.sum)%m);
+        }else{
+            return Info(x.len, (x.sum + v * x.len)%m);
+        }
     }
 };
 
@@ -65,7 +77,23 @@ class SegmentTree {
     // Lazy update.
     void lazy_update(int cr, const Transform& f) {
         val[cr] = f(val[cr]);
-        lazy[cr] += f;
+
+        // 如果上一个lazy是加，本次是乘，则需要先更新
+        if(f.type == 1){
+            if(lazy[cr].type == 2){
+                push_down(cr);
+                lazy[cr] = f;
+            }else{
+                lazy[cr] *= f;
+            }
+        } else {
+            if(lazy[cr].type == 2){
+                lazy[cr] += f;
+            }else{
+                push_down(cr);
+                lazy[cr] = f;
+            }
+        }
     }
 
     // Push down lazy tag.
@@ -119,7 +147,7 @@ int main() {
     std::ios::sync_with_stdio(false), std::cin.tie(nullptr);
 
     int n, q;
-    std::cin >> n >> q;
+    std::cin >> n >> q >> m;
     std::vector<Info> vec(n);
     for (auto& v : vec) {
         long long x;
@@ -134,11 +162,11 @@ int main() {
         if (op == 1) {
             long long l,r,x;
             std::cin >> l >> r >> x;
-            seg.modify(l, r, 1, Transform(x));
+            seg.modify(l, r, Transform(x,1));
         } else if (op == 2) {
             long long l,r,x;
             std::cin >> l >> r >> x;
-            seg.modify(l, r, 2, Transform(x));
+            seg.modify(l, r, Transform(x,2));
         } else if (op == 3) {
             int l,r;
             std::cin >> l >> r;
