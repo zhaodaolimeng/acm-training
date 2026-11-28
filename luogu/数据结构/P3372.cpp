@@ -36,9 +36,9 @@ struct Transform {
 // Segment tree.
 class SegmentTree {
     int rt, id, L, R;
-    std::vector<int> lc,rc;  // 左右指针
-    std::vector<Info> val;
-    std::vector<Transform> lazy;
+    std::vector<int> lc,rc;       // 左右指针
+    std::vector<Info> val;        // 真实值
+    std::vector<Transform> lazy;  // 变换标记
 
 
     void push_up(int cr) { val[cr] = val[lc[cr]] + val[rc[cr]]; }
@@ -74,16 +74,15 @@ class SegmentTree {
         lazy[cr] = Transform();
     }
 
-    public:
-    SegmentTree(int n, const std::vector<Info>& vec)
-        : rt(0), id(0), L(0), R(n - 1), lc(n << 1), rc(n << 1), val(n << 1) {
-        build(1, n, vec);
-    }
-
     // Apply transformation f to the range [l, r].
     void modify(int cr, int ll, int rr, int tl, int tr, const Transform& f) {
-        if (tl <= ll && rr <= tr) return lazy_update(cr, f);
-        push_down(cr);
+        // 当前区间在目标区间内，更新当前区间
+        if (tl <= ll && rr <= tr)
+            return lazy_update(cr, f);
+        
+        push_down(cr);  // 继续更新前，需要对已有的lazy标记进行更新
+
+        // 递归更新
         int mm = ll + ((rr - ll) >> 1);
         if (tl <= mm) modify(lc[cr], ll, mm, tl, tr, f);
         if (mm < tr) modify(rc[cr], mm + 1, rr, tl, tr, f);
@@ -93,12 +92,18 @@ class SegmentTree {
     // Query info in [l, r].
     Info query(int cr, int ll, int rr, int tl, int tr) {
         if (tl <= ll && rr <= tr) return val[cr];
-        push_down(cr);
+        push_down(cr);  // 继续查询前，需要对已有的lazy标记进行更新
         int mm = ll + ((rr - ll) >> 1);
         Info res;
         if (tl <= mm) res = query(lc[cr], ll, mm, tl, tr);
         if (mm < tr) res += query(rc[cr], mm + 1, rr, tl, tr);
         return res;
+    }
+
+    public:
+    SegmentTree(int n, const std::vector<Info>& vec)
+        : rt(0), id(0), L(0), R(n - 1), lc(n << 1), rc(n << 1), val(n << 1) {
+        build(1, n, vec);
     }
 
     void modify(int l, int r, const Transform& f) { modify(rt, L, R, l, r, f); }
