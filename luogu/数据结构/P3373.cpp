@@ -21,28 +21,20 @@ struct Info {
 
 // Range add.
 struct Transform {
-    long long v;
-    int type;
+    int a, b;  // a记录乘法lazy，b记录加法lazy
 
-    Transform(long long _v = 0, int _type = 2) : v(_v), type(_type) {}
+    Transform(int _a = 1, int _b = 0) : a(_a), b(_b) {}
 
-    explicit operator bool() const { return v != 0; }
+    explicit operator bool() const { return a != 1 || b != 0; }
 
-    Transform operator+(const Transform& o) const { return Transform(v + o.v); }
-
-    Transform operator*(const Transform& o) const { return Transform(v * o.v); }
+    Transform operator+(const Transform& o) const { 
+        return Transform((long long)a * o.a % m, ((long long)o.a*b + o.b)%m);
+    }
 
     Transform& operator+=(const Transform& o) { return *this = *this + o; }
 
-    Transform& operator*=(const Transform& o) { return *this = *this * o; }
-
     Info operator()(const Info& x) const {
-        if(type == 1){
-            // 如果此前是乘法，需要用这段的值直接和lazy值相乘
-            return Info(x.len, (x.sum + v * x.sum)%m);
-        }else{
-            return Info(x.len, (x.sum + v * x.len)%m);
-        }
+        return Info(x.len, ((long long)a*x.sum + (long long)b * x.len)%m);
     }
 };
 
@@ -77,23 +69,7 @@ class SegmentTree {
     // Lazy update.
     void lazy_update(int cr, const Transform& f) {
         val[cr] = f(val[cr]);
-
-        // 如果上一个lazy是加，本次是乘，则需要先更新
-        if(f.type == 1){
-            if(lazy[cr].type == 2){
-                push_down(cr);
-                lazy[cr] = f;
-            }else{
-                lazy[cr] *= f;
-            }
-        } else {
-            if(lazy[cr].type == 2){
-                lazy[cr] += f;
-            }else{
-                push_down(cr);
-                lazy[cr] = f;
-            }
-        }
+        lazy[cr] += f;
     }
 
     // Push down lazy tag.
@@ -162,11 +138,11 @@ int main() {
         if (op == 1) {
             long long l,r,x;
             std::cin >> l >> r >> x;
-            seg.modify(l, r, Transform(x,1));
+            seg.modify(l, r, Transform(x,0));
         } else if (op == 2) {
             long long l,r,x;
             std::cin >> l >> r >> x;
-            seg.modify(l, r, Transform(x,2));
+            seg.modify(l, r, Transform(1,x));
         } else if (op == 3) {
             int l,r;
             std::cin >> l >> r;
